@@ -1,9 +1,3 @@
-// The clinical service is closed. Even waitlist collection requires a separate opt-in on production.
-export function canCollect() {
-  return process.env.VERCEL_ENV === 'production' &&
-    process.env.KETCARE_WAITLIST_ENABLED === 'true' && Boolean(process.env.REDIS_URL);
-}
-
 export function parseEmail(input: unknown): string | null {
   if (typeof input !== 'string') return null;
   const value = input.trim().toLowerCase();

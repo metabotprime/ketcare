@@ -1,7 +1,14 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { parseEmail } from '@/lib/launch';
 
-export function WaitlistForm({ collecting }: { collecting: boolean }) {
+export function WaitlistForm({ collecting, proof }: { collecting: boolean; proof: string }) {
+  const [ready, setReady] = useState(false);
+  const loaded = useRef(0);
+  useEffect(() => {
+    loaded.current = Date.now();
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [proof]);
   const [phase, setPhase] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -24,17 +31,21 @@ export function WaitlistForm({ collecting }: { collecting: boolean }) {
     const website = new FormData(event.currentTarget).get('website');
     setPhase('sending');
     try {
+      // Let fast autofill finish without penalizing a visitor for a fresh form.
+      const remaining = loaded.current + 3200 - Date.now();
+      if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
       const response = await fetch('/api/waitlist/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, website }),
+        body: JSON.stringify({ email, website, proof }),
         signal: AbortSignal.timeout(10000),
       });
       if (response.ok && (await response.json()).success === true) {
         setPhase('success');
         return;
       }
-      setError(response.status === 429 ? 'Please wait a few minutes before trying again.' :
+      setError(response.status === 429 ? 'Please wait ten minutes, then refresh this page.' :
+        response.status === 409 ? 'This form has expired. Refresh the page to try again.' :
         'We couldn’t confirm your signup. Please try again later.');
     } catch {
       setError('We couldn’t confirm your signup. Please try again later.');
@@ -52,6 +63,7 @@ export function WaitlistForm({ collecting }: { collecting: boolean }) {
               <strong>{collecting ? 'You’re on the waitlist.' : 'Preview complete.'}</strong>
               <p>{collecting ? 'We’ll email you when Ketcare opens.' : 'No email was sent or saved.'}</p>
               <button type="button" onClick={() => {
+                if (collecting) { window.location.reload(); return; }
                 setPhase('idle');
                 requestAnimationFrame(() => input.current?.focus());
               }}>{collecting ? 'Use another address' : 'Try again'}</button>
@@ -70,11 +82,11 @@ export function WaitlistForm({ collecting }: { collecting: boolean }) {
               </svg>
               <input id="email" ref={input} type="email" inputMode="email" autoComplete={collecting ? 'email' : 'off'}
                 autoCapitalize="none" spellCheck={false} placeholder="Enter your email" required maxLength={254}
-                aria-describedby="email-note email-error" aria-invalid={phase === 'error'}
+                readOnly={phase === 'sending'} aria-describedby="email-note email-error" aria-invalid={phase === 'error'}
                 onChange={() => { if (phase === 'error') setPhase('idle'); }} />
             </div>
             <input type="text" name="website" className="trap" autoComplete="off" tabIndex={-1} aria-hidden="true" />
-            <button type="submit" className="join" disabled={phase === 'sending'}>
+            <button type="submit" className="join" disabled={!ready || phase === 'sending'}>
               {phase === 'sending' ? 'Joining…' : 'Join waitlist'}
               <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 12h16m-6-6 6 6-6 6" />

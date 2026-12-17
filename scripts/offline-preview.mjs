@@ -17,7 +17,7 @@ const compiled = await build({
       import poster from './public/images/photos/hero-lavender-poster.jpg';
       import film from './public/images/video/hero-lavender.mp4';
       createRoot(document.getElementById('root')).render(
-        <WaitlistPage collecting={false} media={{poster, film}} />
+        <WaitlistPage collecting={false} preview media={{poster, film}} />
       );
     `,
     loader: 'tsx', resolveDir: process.cwd(),

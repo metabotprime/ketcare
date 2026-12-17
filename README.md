@@ -1,17 +1,20 @@
 # Ketcare waitlist
 
-Ketcare has not launched. This branch serves a waitlist, a privacy notice and a 404 page. No patient intake, scheduling, checkout, clinical advice, administration or mail delivery is available. The former site can be recovered separately from the parent commit. Do not import WordPress markup or mailing lists into this repository.
+Ketcare has not launched. This branch serves a launch waitlist, a privacy notice and a 404 page. No patient intake, scheduling, checkout, clinical advice, administration or mail delivery is available. The former site can be recovered separately from the parent commit. Do not import WordPress markup or mailing lists into this repository.
 
 ## Local review
 
-Use Node 22 and run `npm ci`, then `npm run dev -- --hostname 127.0.0.1`. No environment file is required. Run `npm run type-check`, `npm run lint`, `npm test`, `npm audit` and `npm run build` before handoff. The storage tests use a mock.
+Use Node 22 and run `npm ci`, then `npm run dev -- --hostname 127.0.0.1`. No environment file is required. Run `npm run type-check`, `npm run lint`, `npm test`, `npm audit` and `npm run build` before handoff. The unit tests use isolated inputs without live submissions.
 
 To make the private, self-contained HTML version, run `npm run preview:offline -- "$HOME/Ketcare-waitlist.html"` with a new local filename outside this checkout. This renders the same waitlist view with media and fonts embedded. It blocks network connections and form submissions.
 
 ## Release boundaries
 
-- Keep the preview private. Search directives do not control access. Every route sends a noindex header. Crawlers can read the retired URLs and see the 404 response if a reviewed version eventually replaces the site.
-- Collection defaults to disabled. Local and preview builds simulate the form and disclose that no address was saved. The API requires Vercel production, an explicit KETCARE_WAITLIST_ENABLED value of true and a working REDIS_URL. Only HTTPS requests from the matching Ketcare domain with a trusted client IP header may save an address. An unavailable store must never result in a success message.
-- Keep production credentials out of this checkout. Confirm the runtime, domain, storage ownership, backups and retention, permission to process launch requests, privacy notice, removal contact, email wording and content review before a separate decision to publish or enable collection. Verify the provider path in an approved isolated test environment before relying on it. A future store must not overwrite earlier records.
-- The signup record contains a normalized address, timestamp and purpose. The write is atomic and preserves the first signup. A temporary per-connection limit uses a time-bucketed hash. Never give the browser access to lists or database credentials.
-- Never treat a signup as permission for clinical intake or unrelated marketing. Publishing a notice, collecting addresses and opening clinical services require separate decisions.
+The Vercel build runs type checking, lint, tests and Next.js. Before release, review the exact page, waitlist purpose, privacy contact and data handling. The treatment program is closed. Never use historical contact inquiries for outreach or import them into this form.
+
+- The signup UI is simulated in previews. In production it opens only on the approved apex, www and stable project hostname, with KETCARE_WAITLIST_ENABLED set to true, KETCARE_WRITER_URL, KETCARE_WAITLIST_KEY, a platform connection header and a successful database permission check. Otherwise visitors see the closed notice.
+- The server rejects foreign origins, old, too-fast or replayed proofs, filled bot traps, unexpected fields, malformed addresses and unsupported requests. A single database function limits each connection group to five attempts per ten minutes. Repeated submissions keep the first record and reveal no membership information.
+- Apply db/001_waitlist.sql once to a new isolated Postgres database after provisioning the restricted writer role. The application uses only that role. Keep its URL and the separate random 32-byte hex encryption key in production server configuration. Never rotate the key without a verified migration. Without the key, encrypted addresses cannot be recovered.
+- A keyed fingerprint identifies the normalized address. AES-256-GCM protects the email with a per-record nonce and authenticates the fingerprint. The database stores a purpose version and first signup timestamp. It also stores keyed throttle tags and consumed proof hashes, which expire after ten minutes and are purged on the next authorized write. No raw IP addresses, names, health fields or contact bodies are stored by this form.
+- Honor removal requests through the verified privacy mailbox using authenticated administrative access. Retire the data when the waitlist closes. Keep it out of logs, client bundles, downloadable public files, advertising systems and email automation. Enable no sending or clinical workflows as part of a deployment.
+- Crawler access to page URLs is intentional so retired pages can return 404. The waitlist remains noindex.

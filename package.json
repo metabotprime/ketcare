@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run type-check && npm run lint && npm test && next build",
     "start": "next start",
     "lint": "eslint src tests",
     "type-check": "tsc --noEmit",
@@ -17,20 +17,18 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource/dm-serif-display": "5.3.1",
-    "ioredis": "^5.10.1",
+    "@neondatabase/serverless": "1.2.2",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/ioredis-mock": "^8.2.9",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "esbuild": "0.28.2",
     "eslint": "^9.39.0",
     "eslint-config-next": "16.5.3",
-    "ioredis-mock": "^9.0.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.3"
   }

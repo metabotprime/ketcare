@@ -2,15 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { createHandler } from '../src/pages/api/waitlist';
-import { canCollect, parseEmail } from '../src/lib/launch';
-import type { storeSignup } from '../src/lib/redis';
+import { parseEmail } from '../src/lib/launch';
+import { canCollect, issueProof } from '../src/lib/waitlist-server';
+import type { storeSignup } from '../src/lib/waitlist-server';
 
 // Unit tests only. No HTTP requests, live environment or Redis connection.
-process.env.REDIS_URL = 'unavailable';
+process.env.KETCARE_WRITER_URL = 'unavailable';
+process.env.KETCARE_WAITLIST_KEY = '2'.repeat(64);
 process.env.KETCARE_WAITLIST_ENABLED = 'true';
 process.env.VERCEL_ENV = 'production';
 
-const input = { email: '  Tester+One@EXAMPLE.org ', website: '' };
+const input = { email: '  Tester+One@EXAMPLE.org ', website: '', proof: issueProof('ketcare.com','192.0.2.10',Date.now()-8000) };
 const headers = { host: 'ketcare.com', origin: 'https://ketcare.com',
   'content-type': 'application/json', 'x-vercel-forwarded-for': '192.0.2.10' };
 
@@ -38,19 +40,20 @@ test('accepts only a single plausible email', () => {
 test('previews and unapproved or unconfigured production never collect', async () => {
   let calls = 0;
   try {
-    for (const [env, enabled, redis] of [['preview','true','configured'], ['development','true','configured'],
+    for (const [env, enabled, database] of [['preview','true','configured'], ['development','true','configured'],
       ['production','false','configured'], ['production','true','']]) {
       process.env.VERCEL_ENV = env;
       process.env.KETCARE_WAITLIST_ENABLED = enabled;
-      process.env.REDIS_URL = redis;
-      assert.equal(canCollect(), false);
+      process.env.KETCARE_WRITER_URL = database;
+      assert.equal(canCollect('ketcare.com'), false);
       assert.equal((await run(async () => { calls++; return 'stored'; })).code, 503);
     }
     assert.equal(calls, 0);
   } finally {
     process.env.VERCEL_ENV = 'production';
     process.env.KETCARE_WAITLIST_ENABLED = 'true';
-    process.env.REDIS_URL = 'unavailable';
+    process.env.KETCARE_WRITER_URL = 'unavailable';
+process.env.KETCARE_WAITLIST_KEY = '2'.repeat(64);
   }
 });
 
@@ -64,6 +67,8 @@ test('rejects cross-site, non-JSON, malformed, clinical and bot input before sto
   assert.equal((await run(save, { headers: { ...headers, origin: 'https://example.org' } })).code, 403);
   assert.equal((await run(save, { headers: { ...headers, 'content-type': 'text/plain' } })).code, 415);
   assert.equal((await run(save, { headers: { ...headers, 'x-vercel-forwarded-for': '' } })).code, 503);
+  for (const proof of ['',null,'bad',issueProof('ketcare.com','192.0.2.10'),issueProof('www.ketcare.com','192.0.2.10',Date.now()-4000)])
+    assert.equal((await run(save, {body:{...input,proof}})).code,409);
   assert.equal(calls, 0);
 });
 
@@ -79,4 +84,13 @@ test('only a confirmed save succeeds and failures do not disclose anything', asy
   assert.equal(failed.code, 503);
   assert.deepEqual(failed.body, { success: false });
   assert.equal((await run(async () => 'limited')).code, 429);
+});
+
+test('replay, invalid storage responses and public aliases never show success',async()=>{
+  assert.equal((await run(async()=> 'reused')).code,409);
+  assert.equal((await run(async()=> undefined as never)).code,503);
+  assert.equal(canCollect('ketcare.vercel.app'),true);
+  assert.equal(canCollect('ketcare-preview.vercel.app'),false);
+  assert.equal(canCollect('ketcare.com'),true);
+  assert.equal(canCollect('www.ketcare.com'),true);
 });

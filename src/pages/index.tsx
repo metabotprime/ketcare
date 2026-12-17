@@ -1,20 +1,26 @@
 import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import { WaitlistPage } from '@/components/waitlist/WaitlistPage';
-import { canCollect } from '@/lib/launch';
+import { canCollect, connection, issueProof, storageReady } from '@/lib/waitlist-server';
 
-type Props = { collecting: boolean };
-export const getServerSideProps: GetServerSideProps<Props> = async ({ res }) => {
+type Props = { collecting: boolean; preview: boolean; proof: string };
+export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res }) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  return { props: { collecting: canCollect() } };
+  res.setHeader('CDN-Cache-Control', 'no-store');
+  const host = req.headers.host || '';
+  const network = connection(req.headers);
+  const preview = process.env.VERCEL_ENV !== 'production';
+  const collecting = !!network && canCollect(host) && await storageReady();
+  const proof = collecting && network ? issueProof(host, network) : '';
+  return { props: { collecting, preview, proof } };
 };
 
-export default function Home({ collecting }: Props) {
+export default function Home(props: Props) {
   return <>
     <Head>
       <title>Ketcare | Launch waitlist</title>
       <meta name="description" content="Ketcare hasn’t launched yet. Learn about the waitlist for launch updates." />
     </Head>
-    <WaitlistPage collecting={collecting} />
+    <WaitlistPage {...props} />
   </>;
 }

@@ -129,3 +129,6 @@ dialog p:last-child { margin-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.closedTitle { font-size: clamp(51px, 6.15vw, 108px); }
+@media (max-width: 900px) { .closedTitle { font-size: clamp(41px, 12vw, 75px); } }

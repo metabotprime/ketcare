@@ -9,7 +9,8 @@ export function PrivacyText({ collecting }: { collecting: boolean }) {
       'This preview does not send or save the email you enter. Trying the form won’t put you on a mailing list.'}</p>
     <p>Joining a waitlist does not create a patient relationship. Please don’t send medical information.</p>
     {collecting && <p>We use a short-lived code derived from your connection to limit automated signups. We don’t add your IP address to the waitlist.</p>}
-    <p>For questions about a previous signup or to request removal, contact <a href="mailto:care@ketcare.com">care@ketcare.com</a>.</p>
+    {collecting && <p>We keep your address for launch updates until you ask us to remove it or the waitlist closes. We don’t sell it or use it for advertising.</p>}
+    <p>For questions about a previous signup or to request removal, contact <a href="mailto:info@ketcare.com">info@ketcare.com</a>.</p>
   </>;
 }
 
@@ -39,7 +40,10 @@ function Landscape({ poster, film: src }: Media) {
   );
 }
 
-export function WaitlistPage({ collecting, media = localMedia }: { collecting: boolean; media?: Media }) {
+export function WaitlistPage({ collecting, preview = false, proof = '', media = localMedia }: {
+  collecting: boolean; preview?: boolean; proof?: string; media?: Media;
+}) {
+  const closed = !collecting && !preview;
   const privacy = useRef<HTMLDialogElement>(null);
   const faq = useRef<HTMLDialogElement>(null);
   return (
@@ -56,9 +60,14 @@ export function WaitlistPage({ collecting, media = localMedia }: { collecting: b
       <Landscape {...media} />
       <section className="intro" aria-labelledby="title">
         <div className="eyebrow"><span aria-hidden="true" />Coming soon</div>
-        <h1 id="title">Be the first<br /><em>to know.</em></h1>
-        <p className="lede">Ketcare hasn’t launched yet. We’ll email you when our online mental health service opens.</p>
-        <WaitlistForm collecting={collecting} />
+        {closed ? <>
+          <h1 className="closedTitle" id="title">Ketcare hasn’t<br /><em>launched yet.</em></h1>
+          <p className="lede">We’re not accepting patients, booking appointments or taking payments. Please check back for updates.</p>
+        </> : <>
+          <h1 id="title">Be the first<br /><em>to know.</em></h1>
+          <p className="lede">Ketcare hasn’t launched yet. We’ll email you when our online mental health service opens.</p>
+          <WaitlistForm collecting={collecting} proof={proof} />
+        </>}
       </section>
       <footer>
         <span>© 2026 Ketcare</span>
@@ -66,7 +75,7 @@ export function WaitlistPage({ collecting, media = localMedia }: { collecting: b
       </footer>
       <dialog ref={privacy} aria-labelledby="privacy-heading">
         <button type="button" className="close" aria-label="Close privacy" onClick={() => privacy.current?.close()}>×</button>
-        <PrivacyText collecting={collecting} />
+        <PrivacyText collecting={!preview} />
       </dialog>
       <dialog ref={faq} aria-labelledby="faq-heading">
         <button type="button" className="close" aria-label="Close FAQ" onClick={() => faq.current?.close()}>×</button>
@@ -76,7 +85,7 @@ export function WaitlistPage({ collecting, media = localMedia }: { collecting: b
         <h3>When will Ketcare open?</h3>
         <p>We haven’t set a launch date or confirmed where care will be available.</p>
         <h3>What happens when I join?</h3>
-        <p>{collecting ? 'We’ll email you when we have launch news. Joining is free and doesn’t reserve an appointment or guarantee care.' :
+        <p>{closed ? 'The waitlist is temporarily unavailable. Please check back later.' : collecting ? 'We’ll email you when we have launch news. Joining is free and doesn’t reserve an appointment or guarantee care.' :
           'This is a private preview. The form shows how signup will work without sending or saving your address.'}</p>
       </dialog>
     </main>
