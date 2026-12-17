@@ -6,7 +6,6 @@ export default function Document() {
       <Head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <meta name="theme-color" content="#fcfaf8" />
-        <meta name="robots" content="noindex,nofollow,noarchive,nosnippet" />
       </Head>
       <body><Main /><NextScript /></body>
     </Html>
