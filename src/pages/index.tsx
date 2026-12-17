@@ -18,8 +18,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res }
 export default function Home(props: Props) {
   return <>
     <Head>
-      <title>Ketcare | Launch waitlist</title>
-      <meta name="description" content="Ketcare hasn’t launched yet. Learn about the waitlist for launch updates." />
+      <title>Ketcare | Online ketamine care waitlist</title>
+      <meta name="description" content="Ketcare hasn’t launched yet. Join the email waitlist for updates about our planned online ketamine service. Patient enrollment is closed." />
     </Head>
     <WaitlistPage {...props} />
   </>;
