@@ -1,205 +1,108 @@
-import { useState } from 'react';
-import { Check, Loader2 } from 'lucide-react';
-import { US_STATES } from '@/lib/states';
-import { CONDITIONS } from '@/lib/conditions';
-import { cn } from '@/lib/utils';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { parseEmail } from '@/lib/launch';
 
-type Status = 'idle' | 'submitting' | 'success' | 'error';
+export function WaitlistForm({ collecting, proof }: { collecting: boolean; proof: string }) {
+  const [ready, setReady] = useState(false);
+  const loaded = useRef(0);
+  useEffect(() => {
+    loaded.current = Date.now();
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [proof]);
+  const [phase, setPhase] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
+  const [error, setError] = useState('');
+  const input = useRef<HTMLInputElement>(null);
 
-type WaitlistFormProps = {
-  /** Visual variant — light goes on white sections, dark inverts for dark sections */
-  variant?: 'light' | 'dark';
-};
-
-export function WaitlistForm({ variant = 'light' }: WaitlistFormProps) {
-  const [status, setStatus] = useState<Status>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setStatus('submitting');
-    setErrorMessage('');
-
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const payload = {
-      email: data.get('email')?.toString().trim(),
-      state: data.get('state')?.toString(),
-      condition: data.get('condition')?.toString() || undefined,
-    };
-
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (phase === 'sending') return;
+    const email = parseEmail(input.current?.value);
+    if (!email) {
+      setPhase('error');
+      setError('Enter a valid email address to continue.');
+      input.current?.focus();
+      return;
+    }
+    if (!collecting) {
+      event.currentTarget.reset();
+      setPhase('success');
+      return;
+    }
+    const website = new FormData(event.currentTarget).get('website');
+    setPhase('sending');
     try {
-      const res = await fetch('/api/waitlist/', {
+      // Let fast autofill finish without penalizing a visitor for a fresh form.
+      const remaining = loaded.current + 3200 - Date.now();
+      if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+      const response = await fetch('/api/waitlist/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email, website, proof }),
+        signal: AbortSignal.timeout(10000),
       });
-      const body = (await res.json()) as
-        | { success: true }
-        | { success: false; error: string };
-
-      if (!res.ok || !body.success) {
-        setStatus('error');
-        setErrorMessage(
-          (body as { error?: string }).error ||
-            'Something went wrong. Please try again.'
-        );
+      if (response.ok && (await response.json()).success === true) {
+        setPhase('success');
         return;
       }
-      setStatus('success');
-      form.reset();
+      setError(response.status === 429 ? 'Please wait ten minutes, then refresh this page.' :
+        response.status === 409 ? 'This form has expired. Refresh the page to try again.' :
+        'We couldn’t confirm your signup. Please try again later.');
     } catch {
-      setStatus('error');
-      setErrorMessage('Network error. Please try again.');
+      setError('We couldn’t confirm your signup. Please try again later.');
     }
+    setPhase('error');
   }
-
-  if (status === 'success') {
-    return (
-      <div
-        className={cn(
-          'flex items-start gap-3 rounded-lg border p-6',
-          variant === 'dark'
-            ? 'border-white/30 bg-white/10 text-white'
-            : 'border-primary/30 bg-primary/5 text-foreground'
-        )}
-      >
-        <Check
-          className={cn(
-            'mt-0.5 h-5 w-5 flex-shrink-0',
-            variant === 'dark' ? 'text-white' : 'text-primary'
-          )}
-          aria-hidden="true"
-        />
-        <div>
-          <p className="font-semibold">You&apos;re on the list.</p>
-          <p
-            className={cn(
-              'mt-1 text-sm',
-              variant === 'dark' ? 'text-white/80' : 'text-muted-foreground'
-            )}
-          >
-            Check your inbox for a confirmation. We&apos;ll notify you the
-            moment enrollment opens in your state.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const inputClass = cn(
-    'w-full rounded-md border px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2',
-    variant === 'dark'
-      ? 'border-white/30 bg-white/10 text-white placeholder:text-white/50 focus:border-white focus:ring-white/30'
-      : 'border-input bg-background text-foreground focus:border-primary focus:ring-primary/20'
-  );
-  const labelClass = cn(
-    'mb-1.5 block text-xs font-semibold uppercase tracking-wide',
-    variant === 'dark' ? 'text-white/80' : 'text-muted-foreground'
-  );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" aria-label="Join the Ketcare waitlist">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="waitlist-email" className={labelClass}>
-            Email <span aria-hidden="true">*</span>
-          </label>
-          <input
-            id="waitlist-email"
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            placeholder="you@example.com"
-            className={inputClass}
-            disabled={status === 'submitting'}
-          />
-        </div>
-        <div>
-          <label htmlFor="waitlist-state" className={labelClass}>
-            State <span aria-hidden="true">*</span>
-          </label>
-          <select
-            id="waitlist-state"
-            name="state"
-            required
-            defaultValue=""
-            className={inputClass}
-            disabled={status === 'submitting'}
-          >
-            <option value="" disabled>
-              Select your state
-            </option>
-            {US_STATES.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="waitlist-condition" className={labelClass}>
-          Primary focus <span className="font-normal opacity-70">(optional)</span>
-        </label>
-        <select
-          id="waitlist-condition"
-          name="condition"
-          defaultValue=""
-          className={inputClass}
-          disabled={status === 'submitting'}
-        >
-          <option value="">No preference</option>
-          {CONDITIONS.filter((c) => c.slug !== 'ketcare101').map((c) => (
-            <option key={c.slug} value={c.name}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <button
-        type="submit"
-        disabled={status === 'submitting'}
-        className={cn(
-          'inline-flex h-12 w-full items-center justify-center rounded-full px-8 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60',
-          variant === 'dark'
-            ? 'bg-white text-foreground hover:bg-white/90'
-            : 'bg-primary text-primary-foreground hover:bg-primary/90'
+    <div className="formArea">
+      <div role="status" aria-live="polite">
+        {phase === 'success' && (
+          <div className="thanks">
+            <span className="check" aria-hidden="true">✓</span>
+            <div>
+              <strong>{collecting ? 'You’re on the waitlist.' : 'Preview complete.'}</strong>
+              <p>{collecting ? 'We’ll email you when Ketcare opens.' : 'No email was sent or saved.'}</p>
+              <button type="button" onClick={() => {
+                if (collecting) { window.location.reload(); return; }
+                setPhase('idle');
+                requestAnimationFrame(() => input.current?.focus());
+              }}>{collecting ? 'Use another address' : 'Try again'}</button>
+            </div>
+          </div>
         )}
-      >
-        {status === 'submitting' ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-            Joining…
-          </>
-        ) : (
-          'Join the waitlist'
-        )}
-      </button>
-
-      {status === 'error' && (
-        <p
-          className={cn(
-            'text-sm',
-            variant === 'dark' ? 'text-red-200' : 'text-destructive'
-          )}
-        >
-          {errorMessage}
-        </p>
+      </div>
+      {phase !== 'success' && (
+        <form method="post" action="/api/waitlist/" onSubmit={submit} noValidate>
+          <label className="sr" htmlFor="email">Email address</label>
+          <div className="entry">
+            <div className="emailField">
+              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+                <path d="m3 6 7.6 6a2.3 2.3 0 0 0 2.8 0L21 6" />
+              </svg>
+              <input id="email" ref={input} type="email" inputMode="email" autoComplete={collecting ? 'email' : 'off'}
+                autoCapitalize="none" spellCheck={false} placeholder="Enter your email" required maxLength={254}
+                readOnly={phase === 'sending'} aria-describedby="email-note email-error" aria-invalid={phase === 'error'}
+                onChange={() => { if (phase === 'error') setPhase('idle'); }} />
+            </div>
+            <input type="text" name="website" className="trap" autoComplete="off" tabIndex={-1} aria-hidden="true" />
+            <button type="submit" className="join" disabled={!ready || phase === 'sending'}>
+              {phase === 'sending' ? 'Joining…' : 'Join waitlist'}
+              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 12h16m-6-6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+          <p role="alert" id="email-error">{phase === 'error' ? error : ''}</p>
+          <p className="note" id="email-note">
+            <svg width="15" height="15" viewBox="0 0 20 20" aria-hidden="true">
+              <rect x="3.7" y="8.3" width="12.6" height="9.4" rx="2" /><path d="M6 8V6a4 4 0 0 1 8 0v2" />
+            </svg>
+            {collecting ? 'By joining, you agree to receive Ketcare launch updates only.' :
+              'Preview only. Your email won’t be sent or saved.'}
+          </p>
+        </form>
       )}
-
-      <p
-        className={cn(
-          'text-xs',
-          variant === 'dark' ? 'text-white/60' : 'text-muted-foreground'
-        )}
-      >
-        No spam. Launch updates only. By joining you agree to our Privacy
-        Policy and Terms of Use.
-      </p>
-    </form>
+    </div>
   );
 }

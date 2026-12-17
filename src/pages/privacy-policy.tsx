@@ -1,22 +1,18 @@
-import type { GetStaticProps } from 'next';
-import { LegalPage } from '@/components/legal/LegalPage';
-import { PRIVACY_POLICY } from '@/lib/legal-content';
+import type { GetServerSideProps } from 'next';
+import Head from 'next/head';
+import Link from 'next/link';
+import { PrivacyText } from '@/components/waitlist/WaitlistPage';
 
-export default function PrivacyPolicyPage() {
-  return (
-    <LegalPage
-      title="Privacy Policy | Ketcare"
-      description="Ketcare's privacy policy — how we collect, use, and protect your personal information."
-      path="/privacy-policy/"
-      heading="Privacy Policy"
-      lastUpdated="May 2026"
-      draft
-      content={PRIVACY_POLICY}
-    />
-  );
+type Props = { preview: boolean };
+export const getServerSideProps: GetServerSideProps<Props> = async ({ res }) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  return { props: { preview: process.env.VERCEL_ENV !== 'production' } };
+};
+
+export default function Privacy({ preview }: Props) {
+  return <main className="notice">
+    <Head><title>Waitlist privacy | Ketcare</title></Head>
+    <PrivacyText collecting={!preview} />
+    <Link href="/">Back to Ketcare</Link>
+  </main>;
 }
-
-export const getStaticProps: GetStaticProps = async () => ({
-  props: {},
-  revalidate: 86400,
-});

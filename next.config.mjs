@@ -1,95 +1,68 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {
+const config = {
   reactStrictMode: true,
   poweredByHeader: false,
-  compress: true,
   trailingSlash: true,
-
-  images: {
-    formats: ['image/avif', 'image/webp'],
-    remotePatterns: [
-      { protocol: 'https', hostname: 'ketcare.com' },
-      { protocol: 'https', hostname: 'images.ketcare.com' },
-    ],
-    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-  },
-
-  // ISR cache strategy:
-  //   - Browser sees fresh HTML on every request (max-age=0)
-  //   - Vercel/CDN serves cached HTML for 60s before revalidating (s-maxage=60)
-  //   - Stale HTML can be served for up to 24h while a new build runs (stale-while-revalidate=86400)
-  // Critically: NEVER use max-age=86400 — it would cause stale HTML to ship on
-  // deploys for up to 24h.
+  devIndicators: false,
+  images: { unoptimized: true },
   async headers() {
-    return [
-      {
-        source: '/((?!_next/static|_next/image|favicon.ico).*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400',
-          },
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          {
-            key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
-          },
-          {
-            key: 'Strict-Transport-Security',
-            value: 'max-age=63072000; includeSubDomains; preload',
-          },
-        ],
-      },
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      {
-        source: '/_next/image/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-    ];
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive, nosnippet' },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        { key: 'Content-Security-Policy', value: "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" },
+      ],
+    }];
   },
-
   async redirects() {
+    // Preserve legitimate bookmarks during the pause. Leave unknown and spam paths at 404.
+    const formerPages = [
+      'contact', 'contact-us', 'our-story', 'research', 'reviews', 'pricing',
+      'compare', 'why-ketamine', 'why-ketcare/:path*', 'blog', 'posts/:path*',
+      'terms-of-use', 'informed-consent', 'login', 'waitlist',
+      'anxiety', 'depression', 'ptsd', 'burnout', 'emotional-regulation',
+      'getting-unstuck', 'grief', 'habit-change', 'relationships', 'resilience',
+      'self-love', 'ketcare101',
+      // Original WordPress article bookmarks, from the May 4 pre-spam sitemap.
+      'uncover-the-science-behind-habit-change',
+      'understanding-the-science-behind-depression',
+      'navigating-online-ketamine-therapy-a-comprehensive-guide-for-patients',
+      'ketamine-therapy-unlocking-rapid-relief-for-mental-health-challenges',
+      'ketamine-for-depression-a-deep-dive-into-rapid-acting-treatment',
+      'understanding-ketamine-side-effects-a-comprehensive-guide',
+      'unlocking-hope-a-deep-dive-into-nasal-ketamine-for-depression-treatment',
+      'ketamine-lozenges-for-depression-a-deep-dive-into-treatment',
+      'ketamine-nasal-spray-a-deep-dive-into-rapid-acting-depression-treatment',
+      'oral-ketamine-for-depression-a-comprehensive-authority-guide',
+      'unlocking-hope-how-nasal-ketamine-redefines-depression-treatment',
+      'nasal-spray-ketamine-therapy-a-deep-dive-into-modern-mental-health-treatment',
+      'unlocking-hope-a-guide-to-ketamine-lozenge-therapy-for-mental-wellness',
+      'ketamine-for-depression-a-revolutionary-path-to-rapid-relief',
+      'unlocking-healing-at-home-a-guide-to-telehealth-ketamine-treatment',
+      'navigating-at-home-sublingual-ketamine-treatment-a-comprehensive-guide',
+      'navigating-online-ketamine-assisted-therapy-your-comprehensive-guide',
+      'healing-at-home-navigating-at-home-ketamine-for-anxiety-relief',
+      'navigating-ketamine-microdosing-at-home-a-comprehensive-guide',
+      'navigating-at-home-ketamine-for-depression-a-comprehensive-guide',
+      'navigating-at-home-psychedelic-therapy-a-comprehensive-guide',
+      'navigating-ketamine-telehealth-a-modern-path-to-mental-well-being',
+      'healing-at-home-navigating-ketamine-treatment-for-ptsd-safely',
+      'navigating-at-home-ketamine-therapy-for-chronic-pain-relief',
+      'navigating-at-home-ketamine-therapy-for-chronic-pain-relief-2',
+      'navigating-telemedicine-ketamine-a-comprehensive-guide-to-remote-treatment',
+      'navigating-at-home-ketamine-therapy-safety-best-practices',
+      'navigating-at-home-ketamine-nasal-spray-for-depression-treatment',
+      'navigating-ketamine-nasal-spray-for-home-use-a-comprehensive-guide',
+      'how-music-shapes-the-psychedelic-therapy-experience',
+    ];
     return [
-      // Cruft from the WordPress site — these were never indexed but we drop
-      // them anyway to avoid 404s if anyone has the URL in a bookmark.
-      { source: '/sample-page', destination: '/', permanent: true },
-      { source: '/demo-pricing-1', destination: '/pricing', permanent: true },
-      { source: '/pricings', destination: '/pricing', permanent: true },
-
-      // Typo'd taxonomy from old site
-      { source: '/catgeorys/:slug*', destination: '/blog', permanent: true },
-
-      // Author archives — small site, don't need them
-      { source: '/author/:slug*', destination: '/blog', permanent: true },
-
-      // Old contact page slug → new
-      { source: '/contact-us', destination: '/contact', permanent: true },
-
-      // Duplicate chronic-pain post collapsed into canonical (trailing slashes
-      // match `trailingSlash: true` so this resolves in a single 308).
-      {
-        source: '/posts/navigating-at-home-ketamine-therapy-for-chronic-pain-relief-2/',
-        destination: '/posts/navigating-at-home-ketamine-therapy-for-chronic-pain-relief/',
-        permanent: true,
-      },
+      ...formerPages.map(path => ({ source: '/' + path + '/', destination: '/', permanent: false })),
+      { source: '/consumer-health-data-privacy-policy/', destination: '/privacy-policy/', permanent: false },
     ];
   },
 };
-
-export default nextConfig;
+export default config;
