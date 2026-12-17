@@ -1,98 +1,131 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
-@layer base {
-  :root {
-    /* Font stacks — actual font files loaded via _document.tsx <link> */
-    --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-serif: "DM Serif Display", Georgia, "Times New Roman", serif;
-
-    /* Brand palette — HSL channels only, consumed via hsl(var(--token)).
-       Shifting the hue numbers below shifts the whole site. */
-
-    --background: 0 0% 100%;
-    --foreground: 280 18% 14%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 280 18% 14%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 280 18% 14%;
-
-    /* Primary: deep brand purple — pulled from ketcare.com logo (#5A2785),
-       saturated slightly for vibrancy. Full hue palette swivels around this. */
-    --primary: 285 70% 36%;
-    --primary-foreground: 0 0% 100%;
-
-    /* Secondary: very soft purple-tinted neutral for section backgrounds */
-    --secondary: 285 25% 96%;
-    --secondary-foreground: 280 18% 14%;
-
-    /* Muted: subtle neutrals for borders, dividers, soft text */
-    --muted: 280 12% 96%;
-    --muted-foreground: 280 8% 42%;
-
-    /* Accent: warm gold for CTAs — complementary to purple, keeps energy
-       without competing with primary. */
-    --accent: 38 78% 52%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 70% 48%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 280 12% 88%;
-    --input: 280 12% 88%;
-    --ring: 285 70% 36%;
-
-    --radius: 0.625rem;
-  }
+:root {
+  --paper: #fcfaf8;
+  --ink: #271731;
+  --violet: #663093;
+  --muted: #685f6d;
+  --serif: 'DM Serif Display', Georgia, serif;
+  --inset: clamp(28px, 6.2vw, 122px);
 }
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-
-  html {
-    -webkit-text-size-adjust: 100%;
-    text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  body {
-    @apply bg-background text-foreground font-sans;
-    font-feature-settings: "ss01", "cv11";
-  }
-
-  ::selection {
-    @apply bg-primary/20 text-foreground;
-  }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 'DM Sans Variable', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-
-@layer components {
-  /* Section header pattern from the brief: eyebrow + bold display +
-     italic serif accent on trailing words + muted subhead.
-     Use as a building block in section components. */
-  .section-eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.18em] text-primary;
+::selection { background: #dec8ef; color: var(--ink); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; padding: 0; background: none; }
+button:disabled { cursor: progress; opacity: .75; }
+:focus-visible { outline: 3px solid #9a67bd; outline-offset: 4px; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+a { color: var(--violet); text-underline-offset: 3px; }
+.shell {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: 'header art' 'intro art' 'footer art';
+}
+header, footer, .intro { margin-inline: var(--inset); width: auto; }
+header, footer { display: flex; align-items: center; justify-content: space-between; }
+header { grid-area: header; padding-top: clamp(30px, 5.5vh, 70px); }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-size: 30px; line-height: 1; letter-spacing: -.06em; font-weight: 760; }
+.brandAccent { color: var(--violet); }
+.faqLink, footer button { min-height: 44px; font-size: 14px; font-weight: 530; }
+.faqLink { display: flex; align-items: center; gap: 7px; }
+.faqLink:hover, footer button:hover { text-decoration: underline; text-underline-offset: 4px; color: var(--violet); }
+.faqLink svg, .entry svg, .note svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; flex: none; }
+.intro { grid-area: intro; align-self: center; padding-block: 62px; }
+.eyebrow {
+  color: var(--violet); display: flex; align-items: center; gap: 12px;
+  text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 720;
+}
+.eyebrow span { width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; background: #8647b5; box-shadow: 0 0 0 5px #efe5f6; }
+h1 { margin: 26px 0 23px; font: 400 clamp(64px, 6.65vw, 121px)/.99 var(--serif); letter-spacing: -.045em; }
+h1 em { color: var(--violet); }
+.lede { max-width: 445px; color: #564c5e; font-size: clamp(18px, 1.42vw, 22px); line-height: 1.52; letter-spacing: -.018em; text-wrap: pretty; }
+.formArea { margin-top: 33px; max-width: 555px; }
+.entry {
+  display: flex; align-items: stretch; padding: 5px; min-height: 66px;
+  background: #fff; box-shadow: 0 4px 16px #40215408; border: 1px solid #d9d1db; border-radius: 40px;
+}
+.entry:focus-within { box-shadow: 0 0 0 3px #eadcf6; border-color: var(--violet); }
+.emailField { display: flex; align-items: center; min-width: 0; padding: 0 12px 0 16px; color: #76667e; gap: 12px; flex: 1; }
+.emailField input { width: 100%; min-width: 0; padding: 0; background: transparent; border: none; outline: none; color: var(--ink); }
+.emailField input::placeholder { color: #776f7d; opacity: 1; }
+.join { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 13px; background: var(--violet); color: white; border-radius: 40px; padding: 0 clamp(18px,1.7vw,30px); font-weight: 600; transition: background .2s; }
+.join:hover { background: #4e1d78; }
+.join svg { transition: transform .2s; }
+.join:hover svg { transform: translateX(3px); }
+.sr, .trap { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; pointer-events: none; }
+.note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; line-height: 1.45; margin: 14px 0 0 5px; }
+#email-error:not(:empty) { margin: 12px 0 0 6px; font-size: 15px; color: #952346; }
+.thanks { display: flex; gap: 15px; align-items: flex-start; }
+.thanks strong { font-size: 21px; }
+.thanks button { font-size: 14px; color: var(--violet); text-decoration: underline; min-height: 40px; }
+.check { background: #e9deef; color: var(--violet); border-radius: 50%; width: 42px; line-height: 42px; text-align: center; font-size: 21px; flex: none; }
+footer { grid-area: footer; font-size: 14px; color: var(--muted); padding-bottom: clamp(22px,4.5vh,56px); }
+.landscape {
+  grid-area: art; position: relative; isolation: isolate; overflow: hidden; min-width: 0;
+  margin: 18px 18px 18px 0; border-radius: 26px; background: #dddae6 url('/images/photos/hero-lavender-poster.jpg') center/cover;
+}
+.landscape video { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; }
+.filmControl {
+  position: absolute; bottom: 25px; right: 25px; color: white; width: 48px; height: 48px;
+  border: 1px solid #ffffffb0; border-radius: 50%; background: #23123166; backdrop-filter: blur(12px);
+  display: grid; place-items: center;
+}
+.filmControl:hover { background: #241432aa; }
+.filmControl:focus-visible { outline-color: white; }
+body:has(dialog[open]) { overflow: hidden; }
+dialog, .notice { color: var(--ink); background: var(--paper); width: min(520px,calc(100vw - 32px)); padding: 42px; border: 0; border-radius: 22px; }
+dialog { max-height: 86svh; }
+dialog::backdrop { background: #24162b66; backdrop-filter: blur(5px); }
+.close { position: absolute; right: 14px; top: 12px; width: 44px; height: 44px; font-size: 27px; }
+dialog h2, .notice h1, .notice h2 { font: 400 39px/1.12 var(--serif); margin: 0 18px 24px 0; letter-spacing: -.025em; }
+dialog h3 { font-size: 17px; margin-bottom: 5px; }
+dialog p, .notice p { margin-bottom: 20px; color: #574e5c; }
+dialog p:last-child { margin-bottom: 0; }
+.notice { margin: 10vh auto; }
+@media (min-width: 901px) and (max-width: 1150px) {
+  :root { --inset: 4.5vw; }
+  .emailField { padding-left: 12px; gap: 8px; }
+  .join { gap: 9px; padding: 0 17px; }
+}
+@media (max-width: 900px) {
+  :root { --inset: clamp(23px, 7vw, 65px); }
+  .shell {
+    grid-template-areas: 'header' 'art' 'intro' 'footer';
+    grid-template-columns: 100%; grid-template-rows: auto auto 1fr auto;
+    max-width: 720px; margin: 0 auto;
   }
-
-  .section-display {
-    @apply text-4xl font-bold leading-[1.1] tracking-tight md:text-5xl;
-  }
-
-  .section-display em {
-    @apply font-serif italic font-normal;
-  }
-
-  .section-subhead {
-    @apply text-lg leading-relaxed text-muted-foreground md:text-xl;
-  }
-
-  /* Standard section padding rhythm — don't randomize */
-  .section-padding {
-    @apply py-16 md:py-24;
-  }
+  header { padding: 14px 0; }
+  .brand { font-size: 25px; gap: 7px; }
+  .brand svg { width: 34px; height: 34px; }
+  .landscape { margin: 0 14px; height: clamp(179px, 27svh, 300px); border-radius: 19px; }
+  .landscape video { object-position: 50% 46%; }
+  .filmControl { width: 43px; height: 43px; right: 14px; bottom: 14px; }
+  .intro { padding-block: clamp(30px, 4.6svh, 49px); }
+  .eyebrow { font-size: 11px; }
+  h1 { font-size: clamp(56px, 14.1vw, 78px); margin: 16px 0; }
+  .lede { font-size: 17px; max-width: 485px; }
+  .formArea { margin-top: 23px; }
+  footer { padding-bottom: 12px; }
+  dialog, .notice { padding: 32px 25px; }
+  dialog h2 { font-size: 31px; }
+}
+@media (max-width: 495px) {
+  .entry { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .entry:focus-within { box-shadow: none; }
+  .emailField, .join { min-height: 53px; }
+  .emailField { border: 1px solid #d9d1db; border-radius: 36px; padding: 0 18px; background: white; }
+  .emailField:focus-within { border-color: var(--violet); box-shadow: 0 0 0 3px #eadcf6; }
+  .note { margin: 12px 0 0; font-size: 12px; justify-content: center; }
+  .thanks { min-height: 136px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
 }
